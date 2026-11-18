@@ -87,6 +87,36 @@ class Scene1_Introduction(Scene):
         self.wait(max(0, dur - anim_rt))
 ```
 
+5. **Bounds assertions are mandatory** (lane rule — "a dot is never visible outside its box"):
+   scatter data is clamped by its container at IMPORT; everything is clamped by the frame at
+   the END of every construct. A violation fails the render loudly — never ship a broken frame.
+
+   ```python
+   CONTAINER = (-5.0, 5.0, -2.7, 1.9)   # x0, x1, y0, y1 — scene coords, beside the data it guards
+   for _x, _y in POINTS:                # the scatter data, kept in a literal list
+       assert (CONTAINER[0] + R <= _x <= CONTAINER[1] - R and
+               CONTAINER[2] + R <= _y <= CONTAINER[3] - R)
+
+   FRAME = (-config.frame_width / 2, config.frame_width / 2,
+            -config.frame_height / 2, config.frame_height / 2)
+
+   def check_in_frame(scene, eps=0.05):
+       x0 = y0 = 1e9; x1 = y1 = -1e9
+       for m in scene.mobjects:
+           for sm in m.family_members_with_points():
+               p = sm.points
+               if len(p) == 0:
+                   continue
+               x0 = min(x0, p[:, 0].min()); x1 = max(x1, p[:, 0].max())
+               y0 = min(y0, p[:, 1].min()); y1 = max(y1, p[:, 1].max())
+       assert x1 < 1e8 and (FRAME[0] + eps <= x0 and x1 <= FRAME[1] - eps and
+                            FRAME[2] + eps <= y0 and y1 <= FRAME[3] - eps)
+   ```
+
+   Call `check_in_frame(self)` as the last line of every `construct()`. `R` is the largest
+   radius of the scattered mobjects. Keep position data in literal lists so the container
+   assertion can actually check it — never build scatter by chained `.shift()` calls.
+
 ### Phase 4: Render
 
 For narrated videos, lint first — render only when it passes. Exit code 1 means timing issues; 2 means the simulation was incomplete or invalid. Fix the cause before rendering. Skip this check for silent videos:
