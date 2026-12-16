@@ -33,7 +33,10 @@ SESSION_DIR = ${MANIM_SKILL_HOME:-~/.manim-skill}/<project-slug>/
 SESSION_DIR="${MANIM_SKILL_HOME:-$HOME/.manim-skill}/<project-slug>"
 mkdir -p "$SESSION_DIR"
 cd "$SESSION_DIR"
+export PATH="$(cd -P "$TOOLS_DIR/../../.." 2>/dev/null && pwd -P)/.venv/bin:$PATH"   # the uv sync venv, beside pyproject.toml
 ```
+
+**Runtime.** `uv sync` puts the packages in the `.venv` beside `pyproject.toml`, three levels above `TOOLS_DIR` — the last setup line puts it on `PATH`, resolved physically so it holds when this skill is reached through a symlinked skills folder. A shell that does not persist between commands needs that line (like the `cd`) in front of every `python` / `manim` call below; without the venv, `kokoro` is missing and `manim` is not found.
 
 **Voiceover is on by default.** Skip narration, TTS, subtitle linting, muxing, and `add_subcaption()` only if the user asks for no TTS/narration/voiceover/captions, or the local `kokoro` package is not installed (then tell the user voiceover was skipped and that `uv add "kokoro>=0.9.4" soundfile` enables it).
 
